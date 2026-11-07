@@ -1,5 +1,11 @@
 {
-  "bird": [],
+  "bird": [
+    {
+      "name": "Superb Bird-of-Paradise",
+      "date": "2026-11-07",
+      "reason": "no acceptable photo"
+    }
+  ],
   "bug": [
     {
       "name": "Walking Stick",
