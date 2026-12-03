@@ -37,11 +37,15 @@ def _optional(key: str, default: str = "") -> str:
     return os.getenv(key) or default
 
 # -- NVIDIA build API (OpenAI-compatible endpoint) -------------------------------
-# Free key at https://build.nvidia.com - model slugs rotate, so confirm the
-# current ones there rather than trusting the defaults below long-term.
+# Free key at https://build.nvidia.com. NVIDIA retires model slugs with little
+# warning and build.nvidia.com's own catalog page can lag what your key
+# actually has access to - the authoritative check is GET /v1/models against
+# your real key, not any docs page. If a model 404s or errors as EOL, re-run
+# that check and override via the NVIDIA_MODEL/VISION_MODEL env vars (no code
+# change needed - see pipeline/.env.example).
 NVIDIA_API_KEY   = _require("NVIDIA_API_KEY")
 NVIDIA_BASE_URL  = _optional("NVIDIA_BASE_URL", "https://integrate.api.nvidia.com/v1")
-NVIDIA_MODEL     = _optional("NVIDIA_MODEL", "nvidia/llama-3.3-nemotron-super-49b-v1.5")
+NVIDIA_MODEL     = _optional("NVIDIA_MODEL", "nvidia/nemotron-3.5-bolt-e4b")
 
 # -- WaveSpeed AI ----------------------------------------------------------------
 # Get your API key at https://wavespeed.ai/settings/api-keys
@@ -135,7 +139,11 @@ IMAGE_REVIEW_ENABLED = _optional("IMAGE_REVIEW_ENABLED", "true").lower() == "tru
 # Vision-capable model served by the OpenAI-compatible endpoint. Must accept
 # image input - NVIDIA_MODEL (the main text model) is not assumed to be
 # vision-capable, so this defaults to a separate, known multimodal model.
-VISION_MODEL = _optional("VISION_MODEL", "google/gemma-3-27b-it")
+# Verified against IMAGE_REVIEW_MAX_CANDIDATES's real max_tokens=300 budget -
+# some "reasoning" VLMs burn that budget on hidden chain-of-thought and
+# truncate the JSON verdict (finish_reason "length"); this one completes
+# within budget.
+VISION_MODEL = _optional("VISION_MODEL", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning")
 # Cap how many candidates we spend a vision call on before giving up.
 IMAGE_REVIEW_MAX_CANDIDATES = int(_optional("IMAGE_REVIEW_MAX_CANDIDATES", "6"))
 # Minimum score (1-10) for a photo to be approved.
