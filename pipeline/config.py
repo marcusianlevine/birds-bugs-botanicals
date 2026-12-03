@@ -37,7 +37,7 @@ def _optional(key: str, default: str = "") -> str:
 # current ones there rather than trusting the defaults below long-term.
 NVIDIA_API_KEY   = _require("NVIDIA_API_KEY")
 NVIDIA_BASE_URL  = _optional("NVIDIA_BASE_URL", "https://integrate.api.nvidia.com/v1")
-NVIDIA_MODEL     = _optional("NVIDIA_MODEL", "meta/llama-3.3-70b-instruct")
+NVIDIA_MODEL     = _optional("NVIDIA_MODEL", "nvidia/llama-3.3-nemotron-super-49b-v1.5")
 
 # -- WaveSpeed AI ----------------------------------------------------------------
 # Get your API key at https://wavespeed.ai/settings/api-keys
@@ -129,9 +129,9 @@ INATURALIST_PER_PAGE = 10
 # source order (Wikipedia -> iNaturalist -> eBird) until one is approved.
 IMAGE_REVIEW_ENABLED = _optional("IMAGE_REVIEW_ENABLED", "true").lower() == "true"
 # Vision-capable model served by the OpenAI-compatible endpoint. Must accept
-# image input (e.g. "meta/llama-3.2-11b-vision-instruct"); defaults to the
-# main model, which is unlikely to be vision-capable - set this explicitly.
-VISION_MODEL = _optional("VISION_MODEL", NVIDIA_MODEL)
+# image input - NVIDIA_MODEL (the main text model) is not assumed to be
+# vision-capable, so this defaults to a separate, known multimodal model.
+VISION_MODEL = _optional("VISION_MODEL", "google/gemma-3-27b-it")
 # Cap how many candidates we spend a vision call on before giving up.
 IMAGE_REVIEW_MAX_CANDIDATES = int(_optional("IMAGE_REVIEW_MAX_CANDIDATES", "6"))
 # Minimum score (1-10) for a photo to be approved.
