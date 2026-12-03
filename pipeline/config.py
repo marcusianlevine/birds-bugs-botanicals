@@ -8,7 +8,7 @@ keeping a separate copy). Every setting below is evaluated at import time, so
 credentials that only some callers need (WaveSpeed, Instagram, a long-lived
 TikTok token, eBird) are optional here and instead checked with a clear error
 at the point of use (video_generator, social_media) - importing config
-shouldn't hard-fail for a caller that only needs OLLAMA_API_KEY and the
+shouldn't hard-fail for a caller that only needs NVIDIA_API_KEY and the
 TikTok app credentials, like the web app does.
 """
 
@@ -32,10 +32,12 @@ def _require(key: str) -> str:
 def _optional(key: str, default: str = "") -> str:
     return os.getenv(key, default)
 
-# -- Ollama (OpenAI-compatible cloud endpoint) ----------------------------------
-OLLAMA_API_KEY   = _require("OLLAMA_API_KEY")
-OLLAMA_BASE_URL  = _optional("OLLAMA_BASE_URL", "https://ollama.com/v1")
-OLLAMA_MODEL     = _optional("OLLAMA_MODEL", "gemma4")
+# -- NVIDIA build API (OpenAI-compatible endpoint) -------------------------------
+# Free key at https://build.nvidia.com - model slugs rotate, so confirm the
+# current ones there rather than trusting the defaults below long-term.
+NVIDIA_API_KEY   = _require("NVIDIA_API_KEY")
+NVIDIA_BASE_URL  = _optional("NVIDIA_BASE_URL", "https://integrate.api.nvidia.com/v1")
+NVIDIA_MODEL     = _optional("NVIDIA_MODEL", "meta/llama-3.3-70b-instruct")
 
 # -- WaveSpeed AI ----------------------------------------------------------------
 # Get your API key at https://wavespeed.ai/settings/api-keys
@@ -127,12 +129,19 @@ INATURALIST_PER_PAGE = 10
 # source order (Wikipedia -> iNaturalist -> eBird) until one is approved.
 IMAGE_REVIEW_ENABLED = _optional("IMAGE_REVIEW_ENABLED", "true").lower() == "true"
 # Vision-capable model served by the OpenAI-compatible endpoint. Must accept
-# image input (e.g. "llama3.2-vision"); defaults to the main model.
-VISION_MODEL = _optional("VISION_MODEL", OLLAMA_MODEL)
+# image input (e.g. "meta/llama-3.2-11b-vision-instruct"); defaults to the
+# main model, which is unlikely to be vision-capable - set this explicitly.
+VISION_MODEL = _optional("VISION_MODEL", NVIDIA_MODEL)
 # Cap how many candidates we spend a vision call on before giving up.
 IMAGE_REVIEW_MAX_CANDIDATES = int(_optional("IMAGE_REVIEW_MAX_CANDIDATES", "6"))
 # Minimum score (1-10) for a photo to be approved.
 IMAGE_REVIEW_MIN_SCORE = int(_optional("IMAGE_REVIEW_MIN_SCORE", "7"))
+
+# Candidate photos are downscaled to this max width/height (px) and re-encoded
+# as JPEG at this quality before being sent inline as base64 to the vision
+# model, to stay well under the hosted endpoint's inline-payload size cap.
+VISION_IMAGE_MAX_DIMENSION = int(_optional("VISION_IMAGE_MAX_DIMENSION", "768"))
+VISION_IMAGE_JPEG_QUALITY  = int(_optional("VISION_IMAGE_JPEG_QUALITY", "80"))
 
 # Retry settings for image downloads (exponential backoff on transient errors).
 IMAGE_PULL_MAX_ATTEMPTS  = int(_optional("IMAGE_PULL_MAX_ATTEMPTS", "3"))

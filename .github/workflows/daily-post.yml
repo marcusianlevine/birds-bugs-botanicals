@@ -38,7 +38,7 @@ jobs:
         working-directory: pipeline
     env:
       # Content generation
-      OLLAMA_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
+      NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
       # Required by pipeline/config.py at import time (even with --no-tiktok)
       TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
       TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}

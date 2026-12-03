@@ -19,7 +19,7 @@ jobs:
       # evals/judge.py's module-level OpenAI client). No real API calls
       # happen in this job - the LLM-judge tests in evals/test_quality.py
       # are skipped unless --llm-judge is passed, which it isn't here.
-      OLLAMA_API_KEY: ci-placeholder
+      NVIDIA_API_KEY: ci-placeholder
       TIKTOK_CLIENT_KEY: ci-placeholder
       TIKTOK_CLIENT_SECRET: ci-placeholder
     steps:
@@ -55,7 +55,7 @@ jobs:
       # Satisfies pipeline/config.py's required-key checks at import time,
       # since site/api/generate.py imports the shared pipeline/ modules.
       # No real API calls happen in this job either.
-      OLLAMA_API_KEY: ci-placeholder
+      NVIDIA_API_KEY: ci-placeholder
       TIKTOK_CLIENT_KEY: ci-placeholder
       TIKTOK_CLIENT_SECRET: ci-placeholder
     steps:

@@ -9,6 +9,7 @@ back to the highest-scoring one if none clears the bar.
 """
 
 import base64
+import io
 import json
 import logging
 import re
@@ -18,11 +19,12 @@ import config
 import requests
 from net import get_with_retry
 from openai import OpenAI
+from PIL import Image
 from research import Photo, ResearchResult
 
 log = logging.getLogger(__name__)
 
-client = OpenAI(api_key=config.OLLAMA_API_KEY, base_url=config.OLLAMA_BASE_URL)
+client = OpenAI(api_key=config.NVIDIA_API_KEY, base_url=config.NVIDIA_BASE_URL)
 
 
 # ── Verdict ────────────────────────────────────────────────────────────────────
@@ -58,7 +60,12 @@ class SelectionResult:
 # ── Image download ──────────────────────────────────────────────────────────────
 
 def _download_data_url(url: str) -> str | None:
-    """Download an image and return it as a base64 data URL, or None on failure."""
+    """
+    Download an image, downscale it, and return it as a base64 JPEG data URL
+    (or None on failure). Downscaling keeps the inline payload well under the
+    size cap NVIDIA's hosted chat-completions endpoint imposes on inline
+    base64 images (beyond which it requires a separate asset-upload call).
+    """
     try:
         resp = get_with_retry(
             url,
@@ -71,11 +78,17 @@ def _download_data_url(url: str) -> str | None:
                     url, config.IMAGE_PULL_MAX_ATTEMPTS, e)
         return None
 
-    content_type = resp.headers.get("content-type", "image/jpeg").split(";")[0].strip()
-    if not content_type.startswith("image/"):
-        content_type = "image/jpeg"
-    b64 = base64.b64encode(resp.content).decode("ascii")
-    return f"data:{content_type};base64,{b64}"
+    try:
+        img = Image.open(io.BytesIO(resp.content)).convert("RGB")
+    except Exception as e:
+        log.warning("Could not decode candidate image %s: %s", url, e)
+        return None
+
+    img.thumbnail((config.VISION_IMAGE_MAX_DIMENSION, config.VISION_IMAGE_MAX_DIMENSION))
+    buf = io.BytesIO()
+    img.save(buf, format="JPEG", quality=config.VISION_IMAGE_JPEG_QUALITY)
+    b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+    return f"data:image/jpeg;base64,{b64}"
 
 
 # ── Prompt + parsing ─────────────────────────────────────────────────────────────

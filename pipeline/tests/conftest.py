@@ -15,7 +15,7 @@ import os
 import sys
 from pathlib import Path
 
-os.environ.setdefault("OLLAMA_API_KEY", "test-key")
+os.environ.setdefault("NVIDIA_API_KEY", "test-key")
 os.environ.setdefault("TIKTOK_CLIENT_KEY", "test-client-key")
 os.environ.setdefault("TIKTOK_CLIENT_SECRET", "test-client-secret")
 

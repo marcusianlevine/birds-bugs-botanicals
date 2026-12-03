@@ -1,5 +1,5 @@
 """
-evals/judge.py - LLM-as-judge quality scoring via Ollama's OpenAI-compatible API.
+evals/judge.py - LLM-as-judge quality scoring via NVIDIA's OpenAI-compatible build API.
 
 Scores generated content on four dimensions, using example_posts.json
 as reference for tone and style calibration.
@@ -20,7 +20,7 @@ import config
 
 log = logging.getLogger(__name__)
 
-client = OpenAI(api_key=config.OLLAMA_API_KEY, base_url=config.OLLAMA_BASE_URL)
+client = OpenAI(api_key=config.NVIDIA_API_KEY, base_url=config.NVIDIA_BASE_URL)
 
 EXAMPLES_FILE = config.DATA_DIR / "example_posts.json"
 
@@ -180,7 +180,7 @@ def judge_instagram(
     )
     log.info("Running LLM judge for Instagram caption (%s)...", species)
     msg = client.chat.completions.create(
-        model=config.OLLAMA_MODEL,
+        model=config.NVIDIA_MODEL,
         max_tokens=512,
         messages=[{"role": "user", "content": prompt}],
     )
@@ -206,7 +206,7 @@ def judge_tiktok(
     )
     log.info("Running LLM judge for TikTok content (%s)...", species)
     msg = client.chat.completions.create(
-        model=config.OLLAMA_MODEL,
+        model=config.NVIDIA_MODEL,
         max_tokens=512,
         messages=[{"role": "user", "content": prompt}],
     )

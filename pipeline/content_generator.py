@@ -18,7 +18,7 @@ from research import Photo, ResearchResult
 
 log = logging.getLogger(__name__)
 
-client = OpenAI(api_key=config.OLLAMA_API_KEY, base_url=config.OLLAMA_BASE_URL)
+client = OpenAI(api_key=config.NVIDIA_API_KEY, base_url=config.NVIDIA_BASE_URL)
 
 
 # ── Hashtag helpers ────────────────────────────────────────────────────────────
@@ -326,7 +326,7 @@ def generate_content(r: ResearchResult, photo: Photo | None = None) -> Generated
 
     def _call(prompt: str) -> str:
         response = client.chat.completions.create(
-            model=config.OLLAMA_MODEL,
+            model=config.NVIDIA_MODEL,
             max_tokens=1024,
             messages=[{"role": "user", "content": prompt}],
         )
