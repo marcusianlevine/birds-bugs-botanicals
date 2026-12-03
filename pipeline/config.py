@@ -30,7 +30,11 @@ def _require(key: str) -> str:
     return val
 
 def _optional(key: str, default: str = "") -> str:
-    return os.getenv(key, default)
+    # os.getenv(key, default) only falls back when the var is entirely
+    # unset - but GitHub Actions sets a secret-backed env var to "" rather
+    # than omitting it when that secret doesn't exist, which would
+    # otherwise silently override a sensible default with an empty string.
+    return os.getenv(key) or default
 
 # -- NVIDIA build API (OpenAI-compatible endpoint) -------------------------------
 # Free key at https://build.nvidia.com - model slugs rotate, so confirm the

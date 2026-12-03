@@ -39,6 +39,11 @@ jobs:
     env:
       # Content generation
       NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+      # Optional: override config.py's hardcoded model defaults without a
+      # code change (e.g. when NVIDIA retires one). Falls through to those
+      # defaults if the secret is unset/empty - secrets.X is "" when missing.
+      NVIDIA_MODEL: ${{ secrets.NVIDIA_MODEL }}
+      VISION_MODEL: ${{ secrets.VISION_MODEL }}
       # Required by pipeline/config.py at import time (even with --no-tiktok)
       TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
       TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
