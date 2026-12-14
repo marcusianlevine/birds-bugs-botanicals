@@ -17,8 +17,8 @@ from dataclasses import dataclass, field
 
 import config
 import requests
-from net import get_with_retry
 from llm import chat_with_fallback, make_client
+from net import get_with_retry
 from PIL import Image
 from research import Photo, ResearchResult
 
