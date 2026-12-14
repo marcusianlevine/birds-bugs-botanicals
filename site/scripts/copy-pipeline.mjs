@@ -26,7 +26,7 @@
  * virtualenv, which is exactly what a denylist here missed once already -
  * it got copied wholesale before this was caught). Only copy what
  * api/generate.py's import chain (research, image_reviewer,
- * content_generator, config, net) actually needs at runtime.
+ * content_generator, content_reviewer, config, net, llm) actually needs at runtime.
  *
  * Deliberately does NOT delete site/pipeline/ before copying: each target
  * file is overwritten in place instead. A prior version wiped the whole
@@ -49,8 +49,8 @@ if (!existsSync(source)) {
 }
 
 // Only the modules api/generate.py's import chain actually touches at
-// runtime (research, image_reviewer, content_generator, plus their shared
-// config/net helpers) - not the CLI-only modules (main.py, tiktok_auth.py,
+// runtime (research, image_reviewer, content_generator, content_reviewer, plus
+// their shared config/net/llm helpers) - not the CLI-only modules (main.py, tiktok_auth.py,
 // instagram_auth.py, social_media.py, species_selector.py,
 // video_generator.py) or dev-only content (evals/, data/eval_fixture.json,
 // .venv/, output/, __pycache__, lockfiles).
@@ -58,7 +58,9 @@ const FILES = [
   "config.py",
   "research.py",
   "content_generator.py",
+  "content_reviewer.py",
   "image_reviewer.py",
+  "llm.py",
   "net.py",
 ];
 // Data files content_generator.py reads at request time
