@@ -13,7 +13,7 @@ import logging
 from dataclasses import dataclass
 
 import config
-from llm import chat_with_retry, make_client
+from llm import chat_with_fallback, make_client
 from research import Photo, ResearchResult
 
 log = logging.getLogger(__name__)
@@ -325,13 +325,12 @@ def generate_content(r: ResearchResult, photo: Photo | None = None) -> Generated
     log.debug("Required hashtags (%d): %s", len(required_tags), " ".join(required_tags))
 
     def _call(prompt: str) -> str:
-        response = chat_with_retry(
+        return chat_with_fallback(
             client,
-            model=config.NVIDIA_MODEL,
+            models=[config.NVIDIA_MODEL, *config.NVIDIA_FALLBACK_MODELS],
             max_tokens=1024,
             messages=[{"role": "user", "content": prompt}],
         )
-        return response.choices[0].message.content.strip()
 
     # Instagram caption — ask Claude to include required tags, then guarantee them
     instagram_caption = _call(_build_instagram_prompt(r, required_tags))

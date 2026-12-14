@@ -45,7 +45,13 @@ def _optional(key: str, default: str = "") -> str:
 # change needed - see pipeline/.env.example).
 NVIDIA_API_KEY   = _require("NVIDIA_API_KEY")
 NVIDIA_BASE_URL  = _optional("NVIDIA_BASE_URL", "https://integrate.api.nvidia.com/v1")
-NVIDIA_MODEL     = _optional("NVIDIA_MODEL", "nvidia/nemotron-3.5-bolt-e4b")
+NVIDIA_MODEL     = _optional("NVIDIA_MODEL", "nvidia/nemotron-3.5-super-vl-120b-a12b")
+# Tried in order when NVIDIA_MODEL is degraded, overloaded, retired or returns
+# nothing. Comma-separated; individual free-tier models break often.
+NVIDIA_FALLBACK_MODELS = _optional(
+    "NVIDIA_FALLBACK_MODELS",
+    "minimaxai/minimax-m3.1-flash,nvidia/nemotron-3-ultra-550b-a55b",
+).split(",")
 
 # -- WaveSpeed AI ----------------------------------------------------------------
 # Get your API key at https://wavespeed.ai/settings/api-keys
@@ -144,6 +150,10 @@ IMAGE_REVIEW_ENABLED = _optional("IMAGE_REVIEW_ENABLED", "true").lower() == "tru
 # truncate the JSON verdict (finish_reason "length"); this one completes
 # within budget.
 VISION_MODEL = _optional("VISION_MODEL", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning")
+VISION_FALLBACK_MODELS = _optional(
+    "VISION_FALLBACK_MODELS",
+    "nvidia/nemotron-3.5-super-vl-120b-a12b,minimaxai/minimax-m3.1-flash",
+).split(",")
 # Cap how many candidates we spend a vision call on before giving up.
 IMAGE_REVIEW_MAX_CANDIDATES = int(_optional("IMAGE_REVIEW_MAX_CANDIDATES", "6"))
 # Minimum score (1-10) for a photo to be approved.

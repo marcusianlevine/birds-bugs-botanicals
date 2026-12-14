@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 import config
 import requests
 from net import get_with_retry
-from llm import chat_with_retry, make_client
+from llm import chat_with_fallback, make_client
 from PIL import Image
 from research import Photo, ResearchResult
 
@@ -160,9 +160,9 @@ def review_photo(photo: Photo, r: ResearchResult) -> ImageVerdict | None:
         return None
 
     try:
-        response = chat_with_retry(
+        raw = chat_with_fallback(
             client,
-            model=config.VISION_MODEL,
+            models=[config.VISION_MODEL, *config.VISION_FALLBACK_MODELS],
             max_tokens=300,
             messages=[{
                 "role": "user",
@@ -172,7 +172,6 @@ def review_photo(photo: Photo, r: ResearchResult) -> ImageVerdict | None:
                 ],
             }],
         )
-        raw = response.choices[0].message.content.strip()
     except Exception as e:
         log.warning("Vision review call failed for %s image: %s", photo.source, e)
         return None

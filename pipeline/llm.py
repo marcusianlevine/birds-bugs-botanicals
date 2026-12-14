@@ -8,7 +8,9 @@ capacity blips that routinely outlast the OpenAI SDK's built-in retries
 (~5s, 10s, 20s, 40s, 60s with jitter => about 2 minutes of patience) so one
 blip doesn't kill the daily run.
 
-Non-transient errors (400, 401, 404 EOL'd model, ...) raise immediately.
+`chat_with_fallback()` moves on to the next model when one can't serve the
+request at all (DEGRADED 400, EOL 404/410, overloaded queue, empty reply).
+Individual free-tier models break far more often than the whole endpoint.
 """
 
 import logging
@@ -22,6 +24,10 @@ from openai import OpenAI
 log = logging.getLogger(__name__)
 
 RETRYABLE_STATUS = {429, 500, 502, 503, 504}
+
+# Reasoning models otherwise spend the whole max_tokens budget thinking and
+# return an empty reply. None of our prompts need the reasoning.
+NO_THINKING = {"chat_template_kwargs": {"enable_thinking": False, "thinking": False}}
 
 
 def make_client() -> OpenAI:
@@ -64,3 +70,35 @@ def chat_with_retry(
                 attempt, max_attempts, e, delay,
             )
             time.sleep(delay)
+
+
+def chat_with_fallback(client: OpenAI, *, models: list[str], **kwargs) -> str:
+    """
+    Return the reply text from the first model in `models` that produces one.
+
+    Every model but the last gets fewer retries, since there is somewhere else
+    to go. Bad or unauthorised API keys raise immediately; otherwise the last
+    model's error is raised if none succeed.
+    """
+    models = list(dict.fromkeys(m.strip() for m in models if m.strip()))
+    for i, model in enumerate(models, start=1):
+        is_last = i == len(models)
+        try:
+            response = chat_with_retry(
+                client,
+                model=model,
+                max_attempts=6 if is_last else 3,
+                extra_body=NO_THINKING,
+                **kwargs,
+            )
+            text = (response.choices[0].message.content or "").strip()
+            if not text:
+                raise RuntimeError(f"{model} returned an empty reply")
+            return text
+        except (openai.AuthenticationError, openai.PermissionDeniedError):
+            raise
+        except Exception as e:
+            if is_last:
+                raise
+            log.warning("Model %s failed (%s). Falling back to %s.", model, e, models[i])
+    raise ValueError("No models configured")
