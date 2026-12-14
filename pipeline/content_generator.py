@@ -13,12 +13,12 @@ import logging
 from dataclasses import dataclass
 
 import config
-from openai import OpenAI
+from llm import chat_with_retry, make_client
 from research import Photo, ResearchResult
 
 log = logging.getLogger(__name__)
 
-client = OpenAI(api_key=config.NVIDIA_API_KEY, base_url=config.NVIDIA_BASE_URL)
+client = make_client()
 
 
 # ── Hashtag helpers ────────────────────────────────────────────────────────────
@@ -325,7 +325,8 @@ def generate_content(r: ResearchResult, photo: Photo | None = None) -> Generated
     log.debug("Required hashtags (%d): %s", len(required_tags), " ".join(required_tags))
 
     def _call(prompt: str) -> str:
-        response = client.chat.completions.create(
+        response = chat_with_retry(
+            client,
             model=config.NVIDIA_MODEL,
             max_tokens=1024,
             messages=[{"role": "user", "content": prompt}],

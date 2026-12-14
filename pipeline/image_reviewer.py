@@ -18,13 +18,13 @@ from dataclasses import dataclass, field
 import config
 import requests
 from net import get_with_retry
-from openai import OpenAI
+from llm import chat_with_retry, make_client
 from PIL import Image
 from research import Photo, ResearchResult
 
 log = logging.getLogger(__name__)
 
-client = OpenAI(api_key=config.NVIDIA_API_KEY, base_url=config.NVIDIA_BASE_URL)
+client = make_client()
 
 
 # ── Verdict ────────────────────────────────────────────────────────────────────
@@ -160,7 +160,8 @@ def review_photo(photo: Photo, r: ResearchResult) -> ImageVerdict | None:
         return None
 
     try:
-        response = client.chat.completions.create(
+        response = chat_with_retry(
+            client,
             model=config.VISION_MODEL,
             max_tokens=300,
             messages=[{
