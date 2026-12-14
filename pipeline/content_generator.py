@@ -13,6 +13,8 @@ import logging
 from dataclasses import dataclass
 
 import config
+from content_reviewer import build_alt_text_review_prompt, review_text
+from image_reviewer import _download_data_url
 from llm import chat_with_fallback, make_client
 from research import Photo, ResearchResult
 
@@ -301,11 +303,51 @@ def _sanitize_video_prompt(text: str, r: ResearchResult) -> str:
 
 def _build_alt_text_prompt(r: ResearchResult) -> str:
     return (
-        f"Write a concise, vivid alt-text description (1-2 sentences, max 125 chars) "
-        f"for a high-quality nature photograph of a {r.common_name}. "
-        f"Include key visual details (colour, pose, setting) for accessibility. "
+        f"Write concise alt text (1-2 sentences, max 125 chars) for the attached "
+        f"photograph of a {r.common_name}. Describe only what is visible in it "
+        f"(colour, pose, setting) for someone who can't see it. "
         f"Output only the alt text, no quotes."
     )
+
+
+def write_alt_text(r: ResearchResult, photo: Photo | None) -> str:
+    """
+    Have a vision model describe the chosen photo, then have another check the
+    description against it. Falls back to a plain, always-true line rather than
+    blocking the post.
+    """
+    fallback = f"Photo of a {r.common_name}"
+    data_url = _download_data_url(photo.url) if photo else None
+    if data_url is None:
+        return fallback
+
+    writers = [config.VISION_MODEL, *config.VISION_FALLBACK_MODELS]
+    # Start the check on a different model from the one that wrote the draft.
+    checkers = [*config.VISION_FALLBACK_MODELS, config.VISION_MODEL]
+
+    def _ask(models: list[str], prompt: str) -> str:
+        return chat_with_fallback(
+            client,
+            models=models,
+            max_tokens=600,
+            messages=[{
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": prompt},
+                    {"type": "image_url", "image_url": {"url": data_url}},
+                ],
+            }],
+        )
+
+    try:
+        draft = _ask(writers, _build_alt_text_prompt(r))
+        return review_text(
+            lambda p: _ask(checkers, p), r, "alt text", draft,
+            build_alt_text_review_prompt,
+        )
+    except Exception as e:
+        log.warning("Alt text could not be written and verified (%s); using fallback.", e)
+        return fallback
 
 
 # ── Main generator ─────────────────────────────────────────────────────────────
@@ -324,21 +366,28 @@ def generate_content(r: ResearchResult, photo: Photo | None = None) -> Generated
     required_tags = get_required_tags(r.category)
     log.debug("Required hashtags (%d): %s", len(required_tags), " ".join(required_tags))
 
-    def _call(prompt: str) -> str:
+    def _call(prompt: str, max_tokens: int = 1024) -> str:
         return chat_with_fallback(
             client,
             models=[config.NVIDIA_MODEL, *config.NVIDIA_FALLBACK_MODELS],
-            max_tokens=1024,
+            max_tokens=max_tokens,
             messages=[{"role": "user", "content": prompt}],
         )
 
+    def _review(kind: str, draft: str) -> str:
+        # The reply carries the issues plus a full rewrite, so allow more room.
+        return review_text(lambda p: _call(p, 2048), r, kind, draft)
+
     # Instagram caption — ask Claude to include required tags, then guarantee them
     instagram_caption = _call(_build_instagram_prompt(r, required_tags))
+    instagram_caption = _review("Instagram caption", instagram_caption)
     instagram_caption = ensure_hashtags(instagram_caption, required_tags)
 
     # TikTok voiceover + caption (single call, parsed from response)
     tiktok_raw = _call(_build_tiktok_prompt(r, required_tags))
     tiktok_script, tiktok_caption = _parse_tiktok_response(tiktok_raw)
+    tiktok_script = _review("TikTok voiceover script", tiktok_script)
+    tiktok_caption = _review("TikTok caption", tiktok_caption)
     tiktok_caption = ensure_hashtags(tiktok_caption, required_tags)
 
     # Video prompt for the image-to-video model — dynamically tailored to the
@@ -350,8 +399,8 @@ def generate_content(r: ResearchResult, photo: Photo | None = None) -> Generated
         log.warning("Dynamic video prompt generation failed (%s); using static fallback.", e)
         video_prompt = _static_video_prompt(r)
 
-    # Alt text
-    alt_text = _call(_build_alt_text_prompt(r))
+    # Alt text, written from the chosen photo
+    alt_text = write_alt_text(r, photo)
 
     # Source footer (Wikipedia link + photo credit) appended to both captions.
     footer = build_caption_footer(r, photo)
