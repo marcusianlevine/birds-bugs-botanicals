@@ -46,6 +46,13 @@ def test_overloaded_model_is_retried_then_skipped():
     assert calls == ["a", "a", "a", "b"]
 
 
+def test_logs_which_model_answered(caplog):
+    client, _ = _client({"a": _error(openai.BadRequestError, 400), "b": "hi"})
+    with caplog.at_level("INFO", logger="llm"):
+        llm.chat_with_fallback(client, models=["a", "b"])
+    assert "Model b answered (fallback 1 of 1)." in caplog.messages
+
+
 def test_empty_reply_falls_back():
     client, calls = _client({"a": None, "b": "hi"})
     assert llm.chat_with_fallback(client, models=["a", "b"]) == "hi"

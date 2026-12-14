@@ -66,8 +66,8 @@ def chat_with_retry(
             delay = min(backoff_base * (2 ** (attempt - 1)), backoff_cap)
             delay += random.uniform(0, backoff_base / 2)
             log.warning(
-                "NVIDIA call attempt %d/%d failed (%s). Retrying in %.1fs…",
-                attempt, max_attempts, e, delay,
+                "NVIDIA call to %s attempt %d/%d failed (%s). Retrying in %.1fs…",
+                kwargs.get("model"), attempt, max_attempts, e, delay,
             )
             time.sleep(delay)
 
@@ -94,6 +94,10 @@ def chat_with_fallback(client: OpenAI, *, models: list[str], **kwargs) -> str:
             text = (response.choices[0].message.content or "").strip()
             if not text:
                 raise RuntimeError(f"{model} returned an empty reply")
+            log.info(
+                "Model %s answered%s.", model,
+                f" (fallback {i - 1} of {len(models) - 1})" if i > 1 else "",
+            )
             return text
         except (openai.AuthenticationError, openai.PermissionDeniedError):
             raise
